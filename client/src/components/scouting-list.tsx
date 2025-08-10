@@ -18,6 +18,8 @@ export function ScoutingList() {
   const [filter, setFilter] = useState<"all" | "clicked" | "unclicked">("all");
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [newLinksText, setNewLinksText] = useState("");
+  const [uploadedFileContent, setUploadedFileContent] = useState("");
+  const [uploadedFileName, setUploadedFileName] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -103,12 +105,42 @@ export function ScoutingList() {
   };
 
   const handleAddLinks = async () => {
-    const urls = extractValidUrls(newLinksText);
+    // Combine URLs from both text input and uploaded file
+    const textFromInput = newLinksText.trim();
+    const textFromFile = uploadedFileContent.trim();
+    const combinedText = [textFromInput, textFromFile].filter(Boolean).join('\n');
+    
+    if (!combinedText) {
+      toast({
+        title: "No content to process",
+        description: "Please paste URLs or upload a file with links.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const urls = extractValidUrls(combinedText);
     if (urls.length === 0) {
       toast({
         title: "No valid URLs found",
-        description: "Please paste valid URLs to add them to your scouting list.",
+        description: "Please provide valid URLs to add to your scouting list.",
         variant: "destructive",
+      });
+      return;
+    }
+
+    // Remove duplicates within the new URLs and against existing links
+    const uniqueUrls = urls.filter((url, index, self) => {
+      // Remove duplicates within new URLs
+      if (self.indexOf(url) !== index) return false;
+      // Remove URLs that already exist in the list
+      return !links.some(existingLink => existingLink.url === url);
+    });
+
+    if (uniqueUrls.length === 0) {
+      toast({
+        title: "No new links to add",
+        description: "All URLs are already in your scouting list.",
       });
       return;
     }
@@ -116,38 +148,41 @@ export function ScoutingList() {
     const newLinks: Link[] = [];
     const now = new Date().toLocaleDateString();
     
-    for (const url of urls) {
-      if (!links.some(link => link.url === url)) {
-        const metadata = await fetchMetadata(url);
-        newLinks.push({
-          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-          url,
-          domain: getDomainFromUrl(url),
-          title: metadata?.title,
-          niche: metadata?.niche,
-          isClicked: false,
-          dateAdded: now,
-        });
-      }
-    }
+    toast({
+      title: "Processing links...",
+      description: `Fetching metadata for ${uniqueUrls.length} links.`,
+    });
 
-    if (newLinks.length > 0) {
-      const updatedLinks = [...newLinks, ...links];
-      setLinks(updatedLinks);
-      console.log('Added links:', newLinks);
-      console.log('Total links after update:', updatedLinks.length);
-      toast({
-        title: "Links added successfully",
-        description: `Added ${newLinks.length} new links to your scouting list.`,
-      });
-    } else {
-      toast({
-        title: "No new links added",
-        description: "All URLs were already in your list or duplicates were found.",
+    for (const url of uniqueUrls) {
+      const metadata = await fetchMetadata(url);
+      newLinks.push({
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        url,
+        domain: getDomainFromUrl(url),
+        title: metadata?.title,
+        niche: metadata?.niche,
+        isClicked: false,
+        dateAdded: now,
       });
     }
 
+    const updatedLinks = [...newLinks, ...links];
+    setLinks(updatedLinks);
+    console.log('Added links:', newLinks);
+    console.log('Total links after update:', updatedLinks.length);
+    
+    toast({
+      title: "Links added successfully",
+      description: `Added ${newLinks.length} new links${uploadedFileName ? ` from ${uploadedFileName}` : ''} to your scouting list.`,
+    });
+
+    // Reset all inputs
     setNewLinksText("");
+    setUploadedFileContent("");
+    setUploadedFileName("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     setIsUploadOpen(false);
   };
 
@@ -175,49 +210,16 @@ export function ScoutingList() {
         return;
       }
 
-      // Extract URLs from file content
-      const urls = extractValidUrls(content);
-      if (urls.length === 0) {
-        toast({
-          title: "No valid URLs found in file",
-          description: "The uploaded file doesn't contain any valid URLs.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Process the URLs
-      const newLinks: Link[] = [];
-      const now = new Date().toLocaleDateString();
+      // Store file content for processing when "Add Links" is clicked
+      setUploadedFileContent(content);
+      setUploadedFileName(file.name);
       
-      for (const url of urls) {
-        if (!links.some(link => link.url === url)) {
-          const metadata = await fetchMetadata(url);
-          newLinks.push({
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            url,
-            domain: getDomainFromUrl(url),
-            title: metadata?.title,
-            niche: metadata?.niche,
-            isClicked: false,
-            dateAdded: now,
-          });
-        }
-      }
-
-      if (newLinks.length > 0) {
-        const updatedLinks = [...newLinks, ...links];
-        setLinks(updatedLinks);
-        toast({
-          title: "File uploaded successfully",
-          description: `Added ${newLinks.length} new links from ${file.name}.`,
-        });
-      } else {
-        toast({
-          title: "No new links added",
-          description: "All URLs from the file were already in your list.",
-        });
-      }
+      // Preview how many URLs were found
+      const urls = extractValidUrls(content);
+      toast({
+        title: "File loaded successfully",
+        description: `Found ${urls.length} URLs in ${file.name}. Click "Add Links" to process them.`,
+      });
 
     } catch (error) {
       toast({
@@ -225,11 +227,6 @@ export function ScoutingList() {
         description: "Failed to read the uploaded file. Please try again.",
         variant: "destructive",
       });
-    }
-
-    // Reset file input
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
     }
   };
 
@@ -322,6 +319,12 @@ export function ScoutingList() {
                       </Button>
                       <span className="text-xs text-gray-400">or paste URLs below</span>
                     </div>
+                    {uploadedFileName && (
+                      <div className="bg-green-600 bg-opacity-20 border border-green-600 rounded-lg p-3">
+                        <p className="text-green-400 text-sm">📁 {uploadedFileName} loaded</p>
+                        <p className="text-gray-300 text-xs">Ready to process when you click "Add Links"</p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Divider */}
