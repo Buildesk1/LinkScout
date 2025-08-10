@@ -1,0 +1,206 @@
+Project Name: LinkScouter Pro
+Branding: AT Tech Services
+Favicon & Logo: [https://www.attechservices.live/assets/images/logos/2.png](https://www.attechservices.live/assets/images/logos/2.png)
+
+
+
+ Purpose
+
+Build a mobile-first web application that allows freelancers/scouters to manage multiple links efficiently, track progress, and store data persistently, with extra features for link extraction and exporting results. The design must follow glassmorphism style, AT Tech Services brand theme, and be optimized for speed.
+
+
+
+ Core Features
+
+ 1️⃣ URL Management
+
+ Paste or upload URLs (supports .txt, .csv, .xlsx).
+ Auto-detect valid links from messy text.
+ Display links one-per-line for mobile usability.
+ Each link is clickable (opens in new tab).
+ Show website title and niche (via backend metadata fetch).
+ Buttons:
+
+   Open All Links (with optional delay to avoid pop-up blocking)
+   Clear All Data
+ Track clicked vs unclicked links visually and persistently.
+
+
+
+ 2️⃣ Stats & Tracking
+
+ Stats panel showing:
+
+   Total Links
+   Clicked Links
+   Unclicked Links
+   Date Added
+   Last Activity Date
+ Data persists after refresh (LocalStorage/IndexedDB).
+ Unlimited storage until user clears.
+
+
+
+ 3️⃣ Search & Filter
+
+ Search bar to find links by domain, niche, or title.
+ Filter options: All, Clicked, Unclicked.
+
+
+
+ 4️⃣ Link Extraction Tab
+
+ User pastes webpage URL → backend fetches HTML (bypass CORS) → extracts all valid links.
+ Options to:
+
+   Download as TXT, CSV, XLSX, PDF
+   Copy to clipboard
+   Send to scouting list
+
+
+
+ 5️⃣ Exporting
+
+ Download scouting data as PDF including:
+
+   Stats
+   Link list
+   Titles/niches
+   Clicked/unclicked status
+
+
+
+ 6️⃣ Design & Branding
+
+ Glassmorphism UI for stats and data sections.
+ AT Tech Services brand colors and theme.
+ Use provided logo as favicon & header branding.
+ Mostly SVG icons for performance.
+ Smooth, minimal animations (fade, slide).
+ Fully mobile responsive.
+ Must load extremely fast.
+
+
+
+ 7️⃣ Extra Functionalities
+
+ Donation icon → payment/donation link.
+ Back to Main Site icon → [https://www.attechservices.live](https://www.attechservices.live)
+ Optional notes field per link.
+ Dark Mode toggle.
+
+
+
+ Technical Stack
+
+ Frontend: HTML, CSS (TailwindCSS or custom), Vanilla JS (minimal dependencies).
+ Backend: Node.js/Express API for:
+
+   Metadata fetching
+   Link extraction from external pages
+ Storage: LocalStorage or IndexedDB
+ Export Libraries: jsPDF (PDF), SheetJS (Excel)
+ Hosting: Static frontend (Netlify/Vercel) + backend (Vercel Functions/Heroku/Render)
+
+
+
+ Wireframe Layout (Mobile-first)
+
+HEADER:
+[Logo] LinkScouter Pro        [☰ Menu/Dark Mode]
+
+TAB NAVIGATION:
+[ Scouting List | Link Extractor ]
+
+SCOUTING LIST TAB:
+
+ Stats Panel (glass style):
+
+
+📅 Date Added: DD/MM/YYYY
+📌 Total Links: 00
+✅ Clicked: 00
+⭕ Unclicked: 00
+🕒 Last Activity: HH:MM
+
+
+ Controls Row:
+  [Paste/Upload Links]  [Open All]  [Clear All]
+ Search & Filter:
+  🔍 Search: ___________
+  [All] [Clicked] [Unclicked]
+ Link List (scrollable):
+
+
+[ ] domain.com
+   Title: Example
+   Niche: Example Niche
+   [Open] [Note 🖊]
+--
+[✓] domain2.com
+   Title: Example2
+   Niche: Example Niche
+   [Open] [Note 🖊]
+--
+
+
+ Export:
+  📄 Download: [TXT] [CSV] [XLSX] [PDF]
+ Footer:
+  ❤ Donate | ↩ Back to Main Site
+
+
+
+LINK EXTRACTOR TAB:
+
+ Paste box:
+  [ https://example.com ] [Extract Links]
+ Results:
+
+
+🔗 Found X links:
+- link1.com
+- link2.com
+...
+[Download TXT] [Download CSV] [Download XLSX] [Download PDF] [Copy] [Send to Scouting]
+
+
+ Footer same as above.
+
+
+
+DESKTOP ADJUSTMENTS:
+
+ Stats on left, link list on right.
+ Link Extractor results side-by-side.
+
+
+
+ Brand Color Palette
+
+ Primary Gold: e8c93f
+ Dark Teal: 032729
+ White: ffffff
+ Glass Elements: Semi-transparent white with rgba(255, 255, 255, 0.15) + blur (8–10px)
+ Text on Dark Mode: White for contrast; on Light Mode: Dark Teal.
+
+
+
+ Typography
+
+ Headings: Poppins (Bold, modern sans-serif)
+ Body Text: Inter or Open Sans (Light/Regular)
+ Button Text: Poppins Medium (Uppercase for action buttons)
+ Font sizes should be mobile-friendly (14–18px for body, 20–24px for headings).
+
+
+
+ Performance Goals
+
+ Load in <1s on 4G
+ Smooth animations
+ Offline-ready for stored data
+
+
+
+Do not alter branding, colors, or logo. Maintain glassmorphism look, SVG icons, mobile responsiveness, and speed optimizations.
