@@ -131,10 +131,18 @@ export function ScoutingList() {
     }
 
     if (newLinks.length > 0) {
-      setLinks([...newLinks, ...links]);
+      const updatedLinks = [...newLinks, ...links];
+      setLinks(updatedLinks);
+      console.log('Added links:', newLinks);
+      console.log('Total links after update:', updatedLinks.length);
       toast({
         title: "Links added successfully",
         description: `Added ${newLinks.length} new links to your scouting list.`,
+      });
+    } else {
+      toast({
+        title: "No new links added",
+        description: "All URLs were already in your list or duplicates were found.",
       });
     }
 

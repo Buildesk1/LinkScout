@@ -93,46 +93,18 @@
     transition: all 0.3s ease;
   }
   
-  /* Pulse effect for glass elements */
-  .glass-morphism:hover::before,
-  .glass-morphism-dark:hover::before {
-    content: '';
-    position: absolute;
-    top: -2px;
-    left: -2px;
-    right: -2px;
-    bottom: -2px;
-    background: linear-gradient(45deg, 
-      var(--brand-gold), 
-      transparent, 
-      var(--brand-gold), 
-      transparent, 
-      var(--brand-gold)
-    );
-    border-radius: inherit;
-    z-index: -1;
-    animation: pulse-border 2s linear infinite;
+  /* Subtle current effect for glass elements */
+  .glass-morphism:hover,
+  .glass-morphism-dark:hover {
+    box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.4);
+    animation: current-flow 2s ease-in-out infinite;
   }
   
   /* Mobile touch feedback */
-  .glass-morphism:active::before,
-  .glass-morphism-dark:active::before {
-    content: '';
-    position: absolute;
-    top: -2px;
-    left: -2px;
-    right: -2px;
-    bottom: -2px;
-    background: linear-gradient(45deg, 
-      var(--brand-gold), 
-      transparent, 
-      var(--brand-gold), 
-      transparent, 
-      var(--brand-gold)
-    );
-    border-radius: inherit;
-    z-index: -1;
-    animation: pulse-border 2s linear infinite;
+  .glass-morphism:active,
+  .glass-morphism-dark:active {
+    box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.6);
+    animation: current-flow 2s ease-in-out infinite;
   }
   
   .brand-gradient {
@@ -174,24 +146,18 @@
     }
   }
   
-  @keyframes pulse-border {
-    0% {
-      background-position: 0% 0%;
-      opacity: 0.8;
+  @keyframes current-flow {
+    0%, 100% {
+      box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.2);
     }
     25% {
-      opacity: 1;
+      box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.6), 0 0 8px rgba(232, 201, 63, 0.3);
     }
     50% {
-      background-position: 100% 100%;
-      opacity: 0.8;
+      box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.4), 0 0 4px rgba(232, 201, 63, 0.2);
     }
     75% {
-      opacity: 1;
-    }
-    100% {
-      background-position: 200% 200%;
-      opacity: 0.8;
+      box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.6), 0 0 8px rgba(232, 201, 63, 0.3);
     }
   }
   
