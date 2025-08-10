@@ -1,0 +1,313 @@
+import { useState, useEffect } from "react";
+import { Link, LinkStats } from "@shared/schema";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import { StatsDashboard } from "./stats-dashboard";
+import { LinkItem } from "./link-item";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { exportToTXT, exportToCSV, exportToXLSX, exportToPDF } from "@/lib/export-utils";
+import { Search, Upload, ExternalLink, Trash2, Download } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+
+export function ScoutingList() {
+  const [links, setLinks] = useLocalStorage<Link[]>("linkscouterpro-links", []);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filter, setFilter] = useState<"all" | "clicked" | "unclicked">("all");
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [newLinksText, setNewLinksText] = useState("");
+  const { toast } = useToast();
+
+  const stats: LinkStats = {
+    totalLinks: links.length,
+    clickedLinks: links.filter(link => link.isClicked).length,
+    unclickedLinks: links.filter(link => !link.isClicked).length,
+    dateAdded: links.length > 0 ? links[0].dateAdded : new Date().toLocaleDateString(),
+    lastActivity: links.find(link => link.lastActivity)?.lastActivity,
+  };
+
+  const filteredLinks = links.filter(link => {
+    const matchesSearch = searchTerm === "" || 
+      link.domain.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      link.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      link.niche?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesFilter = filter === "all" || 
+      (filter === "clicked" && link.isClicked) ||
+      (filter === "unclicked" && !link.isClicked);
+    
+    return matchesSearch && matchesFilter;
+  });
+
+  const extractValidUrls = (text: string): string[] => {
+    const urlRegex = /https?:\/\/[^\s<>"']+/gi;
+    const matches = text.match(urlRegex) || [];
+    return matches.filter((url, index, self) => self.indexOf(url) === index);
+  };
+
+  const getDomainFromUrl = (url: string): string => {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return url;
+    }
+  };
+
+  const fetchMetadata = async (url: string) => {
+    try {
+      const response = await fetch(`/api/metadata?url=${encodeURIComponent(url)}`);
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching metadata:', error);
+      return { title: undefined, niche: undefined };
+    }
+  };
+
+  const handleAddLinks = async () => {
+    const urls = extractValidUrls(newLinksText);
+    if (urls.length === 0) {
+      toast({
+        title: "No valid URLs found",
+        description: "Please paste valid URLs to add them to your scouting list.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const newLinks: Link[] = [];
+    const now = new Date().toLocaleDateString();
+    
+    for (const url of urls) {
+      if (!links.some(link => link.url === url)) {
+        const metadata = await fetchMetadata(url);
+        newLinks.push({
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          url,
+          domain: getDomainFromUrl(url),
+          title: metadata?.title,
+          niche: metadata?.niche,
+          isClicked: false,
+          dateAdded: now,
+        });
+      }
+    }
+
+    if (newLinks.length > 0) {
+      setLinks([...newLinks, ...links]);
+      toast({
+        title: "Links added successfully",
+        description: `Added ${newLinks.length} new links to your scouting list.`,
+      });
+    }
+
+    setNewLinksText("");
+    setIsUploadOpen(false);
+  };
+
+  const handleToggleClick = (id: string) => {
+    setLinks(links.map(link => 
+      link.id === id 
+        ? { ...link, isClicked: !link.isClicked, lastActivity: new Date().toLocaleTimeString() }
+        : link
+    ));
+  };
+
+  const handleUpdateNote = (id: string, note: string) => {
+    setLinks(links.map(link => 
+      link.id === id ? { ...link, note } : link
+    ));
+  };
+
+  const handleOpenAllLinks = () => {
+    const unclickedLinks = links.filter(link => !link.isClicked);
+    if (unclickedLinks.length === 0) {
+      toast({
+        title: "No unclicked links",
+        description: "All links have already been clicked.",
+      });
+      return;
+    }
+
+    unclickedLinks.forEach((link, index) => {
+      setTimeout(() => {
+        window.open(link.url, '_blank', 'noopener,noreferrer');
+        handleToggleClick(link.id);
+      }, index * 500); // 500ms delay between each link
+    });
+
+    toast({
+      title: "Opening all links",
+      description: `Opening ${unclickedLinks.length} unclicked links with 500ms delay.`,
+    });
+  };
+
+  const handleClearAll = () => {
+    setLinks([]);
+    toast({
+      title: "All data cleared",
+      description: "All links have been removed from your scouting list.",
+    });
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Stats Panel */}
+      <div className="lg:col-span-1">
+        <StatsDashboard stats={stats} />
+      </div>
+
+      {/* Main Content Area */}
+      <div className="lg:col-span-2 space-y-6">
+        {/* Controls Row */}
+        <div className="glass-morphism dark:glass-morphism-dark rounded-xl p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-brand-gold text-brand-teal hover:bg-brand-gold/90 font-poppins font-medium">
+                  <Upload className="w-4 h-4 mr-2" />
+                  PASTE/UPLOAD LINKS
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="bg-brand-teal border-brand-gold">
+                <DialogHeader>
+                  <DialogTitle className="text-white">Add Links</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <Textarea
+                    value={newLinksText}
+                    onChange={(e) => setNewLinksText(e.target.value)}
+                    placeholder="Paste URLs here (one per line or mixed with text)..."
+                    className="bg-white bg-opacity-10 border-white border-opacity-20 text-white placeholder-gray-400 min-h-32"
+                  />
+                  <div className="flex space-x-2">
+                    <Button onClick={handleAddLinks} className="bg-brand-gold text-brand-teal hover:bg-brand-gold/90">
+                      Add Links
+                    </Button>
+                    <Button variant="outline" onClick={() => setIsUploadOpen(false)} className="border-white text-white hover:bg-white hover:text-brand-teal">
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+            
+            <Button 
+              onClick={handleOpenAllLinks}
+              className="bg-blue-600 text-white hover:bg-blue-700 font-poppins font-medium"
+            >
+              <ExternalLink className="w-4 h-4 mr-2" />
+              OPEN ALL
+            </Button>
+            
+            <Button 
+              onClick={handleClearAll}
+              variant="destructive"
+              className="bg-red-600 text-white hover:bg-red-700 font-poppins font-medium"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              CLEAR ALL
+            </Button>
+          </div>
+        </div>
+
+        {/* Search & Filter */}
+        <div className="glass-morphism dark:glass-morphism-dark rounded-xl p-6">
+          <div className="space-y-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Input
+                type="text"
+                placeholder="🔍 Search by domain, niche, or title..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 bg-white bg-opacity-10 border-white border-opacity-20 text-white placeholder-gray-400"
+              />
+            </div>
+            
+            <div className="flex space-x-2">
+              <Button
+                variant={filter === "all" ? "default" : "secondary"}
+                onClick={() => setFilter("all")}
+                className={filter === "all" ? "bg-brand-gold text-brand-teal" : "bg-white bg-opacity-10 text-white hover:bg-brand-gold hover:text-brand-teal"}
+              >
+                All
+              </Button>
+              <Button
+                variant={filter === "clicked" ? "default" : "secondary"}
+                onClick={() => setFilter("clicked")}
+                className={filter === "clicked" ? "bg-brand-gold text-brand-teal" : "bg-white bg-opacity-10 text-white hover:bg-brand-gold hover:text-brand-teal"}
+              >
+                Clicked
+              </Button>
+              <Button
+                variant={filter === "unclicked" ? "default" : "secondary"}
+                onClick={() => setFilter("unclicked")}
+                className={filter === "unclicked" ? "bg-brand-gold text-brand-teal" : "bg-white bg-opacity-10 text-white hover:bg-brand-gold hover:text-brand-teal"}
+              >
+                Unclicked
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Link List */}
+        <div className="glass-morphism dark:glass-morphism-dark rounded-xl p-6">
+          <h3 className="text-lg font-poppins font-semibold text-white mb-4">Link List</h3>
+          
+          <div className="space-y-3 max-h-96 overflow-y-auto">
+            {filteredLinks.length === 0 ? (
+              <div className="text-center py-8 text-gray-400">
+                {links.length === 0 ? "No links added yet. Click 'PASTE/UPLOAD LINKS' to get started." : "No links match your current filter."}
+              </div>
+            ) : (
+              filteredLinks.map((link) => (
+                <LinkItem
+                  key={link.id}
+                  link={link}
+                  onToggleClick={handleToggleClick}
+                  onUpdateNote={handleUpdateNote}
+                />
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Export Section */}
+        <div className="glass-morphism dark:glass-morphism-dark rounded-xl p-6">
+          <h3 className="text-lg font-poppins font-semibold text-white mb-4 flex items-center">
+            <Download className="w-5 h-5 mr-2 text-brand-gold" />
+            📄 Download Export
+          </h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <Button 
+              onClick={() => exportToTXT(links)}
+              className="bg-blue-600 text-white hover:bg-blue-700 font-poppins font-medium"
+            >
+              TXT
+            </Button>
+            <Button 
+              onClick={() => exportToCSV(links)}
+              className="bg-green-600 text-white hover:bg-green-700 font-poppins font-medium"
+            >
+              CSV
+            </Button>
+            <Button 
+              onClick={() => exportToXLSX(links)}
+              className="bg-emerald-600 text-white hover:bg-emerald-700 font-poppins font-medium"
+            >
+              XLSX
+            </Button>
+            <Button 
+              onClick={() => exportToPDF(links, stats)}
+              className="bg-red-600 text-white hover:bg-red-700 font-poppins font-medium"
+            >
+              PDF
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
