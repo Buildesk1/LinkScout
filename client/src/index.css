@@ -79,12 +79,60 @@
     background: var(--glass-light);
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.2);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
   }
   
   .glass-morphism-dark {
     background: var(--glass-dark);
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  
+  /* Pulse effect for glass elements */
+  .glass-morphism:hover::before,
+  .glass-morphism-dark:hover::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(45deg, 
+      var(--brand-gold), 
+      transparent, 
+      var(--brand-gold), 
+      transparent, 
+      var(--brand-gold)
+    );
+    border-radius: inherit;
+    z-index: -1;
+    animation: pulse-border 2s linear infinite;
+  }
+  
+  /* Mobile touch feedback */
+  .glass-morphism:active::before,
+  .glass-morphism-dark:active::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(45deg, 
+      var(--brand-gold), 
+      transparent, 
+      var(--brand-gold), 
+      transparent, 
+      var(--brand-gold)
+    );
+    border-radius: inherit;
+    z-index: -1;
+    animation: pulse-border 2s linear infinite;
   }
   
   .brand-gradient {
@@ -123,6 +171,40 @@
     }
     to {
       opacity: 1;
+    }
+  }
+  
+  @keyframes pulse-border {
+    0% {
+      background-position: 0% 0%;
+      opacity: 0.8;
+    }
+    25% {
+      opacity: 1;
+    }
+    50% {
+      background-position: 100% 100%;
+      opacity: 0.8;
+    }
+    75% {
+      opacity: 1;
+    }
+    100% {
+      background-position: 200% 200%;
+      opacity: 0.8;
+    }
+  }
+  
+  .animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  
+  @keyframes pulse-glow {
+    0%, 100% {
+      box-shadow: 0 0 10px rgba(232, 201, 63, 0.3);
+    }
+    50% {
+      box-shadow: 0 0 20px rgba(232, 201, 63, 0.6), 0 0 30px rgba(232, 201, 63, 0.4);
     }
   }
 }

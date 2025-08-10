@@ -42,9 +42,45 @@ export function ScoutingList() {
   });
 
   const extractValidUrls = (text: string): string[] => {
-    const urlRegex = /https?:\/\/[^\s<>"']+/gi;
-    const matches = text.match(urlRegex) || [];
-    return matches.filter((url, index, self) => self.indexOf(url) === index);
+    // More flexible URL extraction - handles various formats
+    const urlRegexes = [
+      /https?:\/\/[^\s<>"']+/gi, // Standard http/https URLs
+      /www\.[^\s<>"']+\.[a-z]{2,}/gi, // www.example.com format
+      /[a-zA-Z0-9.-]+\.[a-z]{2,}(?:\/[^\s<>"']*)?/gi, // domain.com format
+    ];
+    
+    let allMatches: string[] = [];
+    
+    urlRegexes.forEach(regex => {
+      const matches = text.match(regex) || [];
+      allMatches = [...allMatches, ...matches];
+    });
+    
+    // Clean and validate URLs
+    const cleanedUrls = allMatches
+      .map(url => {
+        let cleanUrl = url.trim();
+        // Add protocol if missing
+        if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+          cleanUrl = 'https://' + cleanUrl;
+        }
+        return cleanUrl;
+      })
+      .filter((url, index, self) => {
+        // Remove duplicates
+        if (self.indexOf(url) !== index) return false;
+        
+        // Validate URL format
+        try {
+          const urlObj = new URL(url);
+          // Basic domain validation
+          return urlObj.hostname.includes('.') && urlObj.hostname.length > 3;
+        } catch {
+          return false;
+        }
+      });
+    
+    return cleanedUrls;
   };
 
   const getDomainFromUrl = (url: string): string => {
