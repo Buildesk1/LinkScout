@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { exportToTXT, exportToCSV, exportToXLSX, exportToPDF } from "@/lib/export-utils";
-import { Search, Upload, ExternalLink, Trash2, Download, FileText } from "lucide-react";
+import { Search, Upload, ExternalLink, Trash2, Download, FileText, X, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 export function ScoutingList() {
@@ -20,6 +20,9 @@ export function ScoutingList() {
   const [newLinksText, setNewLinksText] = useState("");
   const [uploadedFileContent, setUploadedFileContent] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [processedCount, setProcessedCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -160,12 +163,17 @@ export function ScoutingList() {
     const newLinks: Link[] = [];
     const now = new Date().toLocaleDateString();
     
+    setIsProcessing(true);
+    setProcessedCount(0);
+    setTotalCount(uniqueUrls.length);
+    
     toast({
       title: "Processing links...",
       description: `Fetching metadata for ${uniqueUrls.length} links.`,
     });
 
-    for (const url of uniqueUrls) {
+    for (let i = 0; i < uniqueUrls.length; i++) {
+      const url = uniqueUrls[i];
       const metadata = await fetchMetadata(url);
       const newLink = {
         id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
@@ -178,6 +186,7 @@ export function ScoutingList() {
       };
       console.log('Created new link:', newLink);
       newLinks.push(newLink);
+      setProcessedCount(i + 1);
     }
 
     console.log('All new links created:', newLinks);
@@ -188,6 +197,9 @@ export function ScoutingList() {
     console.log('Calling setLinks with', updatedLinks.length, 'links');
     
     setLinks(updatedLinks);
+    setIsProcessing(false);
+    setProcessedCount(0);
+    setTotalCount(0);
     
     // Force a re-render check
     setTimeout(() => {
@@ -344,8 +356,26 @@ export function ScoutingList() {
                     </div>
                     {uploadedFileName && (
                       <div className="bg-green-600 bg-opacity-20 border border-green-600 rounded-lg p-3">
-                        <p className="text-green-400 text-sm">📁 {uploadedFileName} loaded</p>
-                        <p className="text-gray-300 text-xs">Ready to process when you click "Add Links"</p>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-green-400 text-sm">📁 {uploadedFileName} loaded</p>
+                            <p className="text-gray-300 text-xs">Ready to process when you click "Add Links"</p>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setUploadedFileContent("");
+                              setUploadedFileName("");
+                              if (fileInputRef.current) {
+                                fileInputRef.current.value = '';
+                              }
+                            }}
+                            className="text-red-400 hover:text-red-300 hover:bg-red-600 hover:bg-opacity-20"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -368,11 +398,48 @@ export function ScoutingList() {
                     />
                   </div>
 
+                  {/* Processing Animation */}
+                  {isProcessing && (
+                    <div className="bg-blue-600 bg-opacity-20 border border-blue-600 rounded-lg p-4">
+                      <div className="flex items-center space-x-3">
+                        <Loader2 className="w-5 h-5 animate-spin text-blue-400" />
+                        <div className="flex-1">
+                          <p className="text-blue-400 text-sm font-medium">Processing links...</p>
+                          <p className="text-gray-300 text-xs">
+                            {processedCount} of {totalCount} links processed
+                          </p>
+                          <div className="mt-2 bg-gray-700 rounded-full h-2">
+                            <div 
+                              className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                              style={{ width: `${(processedCount / totalCount) * 100}%` }}
+                            ></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex space-x-2">
-                    <Button onClick={handleAddLinks} className="bg-brand-gold text-brand-teal hover:bg-brand-gold/90">
-                      Add Links
+                    <Button 
+                      onClick={handleAddLinks} 
+                      disabled={isProcessing}
+                      className="bg-brand-gold text-brand-teal hover:bg-brand-gold/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isProcessing ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                          Processing...
+                        </>
+                      ) : (
+                        'Add Links'
+                      )}
                     </Button>
-                    <Button variant="outline" onClick={() => setIsUploadOpen(false)} className="border-white text-white hover:bg-white hover:text-brand-teal">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setIsUploadOpen(false)} 
+                      disabled={isProcessing}
+                      className="border-white text-white hover:bg-white hover:text-brand-teal disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
                       Cancel
                     </Button>
                   </div>

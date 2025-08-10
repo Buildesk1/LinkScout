@@ -93,18 +93,18 @@
     transition: all 0.3s ease;
   }
   
-  /* Subtle current effect for glass elements */
+  /* Subtle current effect for glass elements - slowed down for calm responsive feel */
   .glass-morphism:hover,
   .glass-morphism-dark:hover {
-    box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.4);
-    animation: current-flow 2s ease-in-out infinite;
+    box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.3);
+    animation: current-flow 4s ease-in-out infinite;
   }
   
   /* Mobile touch feedback */
   .glass-morphism:active,
   .glass-morphism-dark:active {
-    box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.6);
-    animation: current-flow 2s ease-in-out infinite;
+    box-shadow: 0 0 0 1px rgba(232, 201, 63, 0.5);
+    animation: current-flow 4s ease-in-out infinite;
   }
   
   .brand-gradient {
