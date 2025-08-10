@@ -105,10 +105,18 @@ export function ScoutingList() {
   };
 
   const handleAddLinks = async () => {
+    console.log('handleAddLinks called');
+    console.log('newLinksText:', newLinksText);
+    console.log('uploadedFileContent:', uploadedFileContent);
+    console.log('uploadedFileName:', uploadedFileName);
+    console.log('Current links count:', links.length);
+    
     // Combine URLs from both text input and uploaded file
     const textFromInput = newLinksText.trim();
     const textFromFile = uploadedFileContent.trim();
     const combinedText = [textFromInput, textFromFile].filter(Boolean).join('\n');
+    
+    console.log('Combined text:', combinedText);
     
     if (!combinedText) {
       toast({
@@ -120,6 +128,8 @@ export function ScoutingList() {
     }
 
     const urls = extractValidUrls(combinedText);
+    console.log('Extracted URLs:', urls);
+    
     if (urls.length === 0) {
       toast({
         title: "No valid URLs found",
@@ -136,6 +146,8 @@ export function ScoutingList() {
       // Remove URLs that already exist in the list
       return !links.some(existingLink => existingLink.url === url);
     });
+
+    console.log('Unique URLs after filtering:', uniqueUrls);
 
     if (uniqueUrls.length === 0) {
       toast({
@@ -155,21 +167,32 @@ export function ScoutingList() {
 
     for (const url of uniqueUrls) {
       const metadata = await fetchMetadata(url);
-      newLinks.push({
+      const newLink = {
         id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
         url,
         domain: getDomainFromUrl(url),
-        title: metadata?.title,
-        niche: metadata?.niche,
+        title: metadata?.title || 'Unknown Title',
+        niche: metadata?.niche || 'General',
         isClicked: false,
         dateAdded: now,
-      });
+      };
+      console.log('Created new link:', newLink);
+      newLinks.push(newLink);
     }
 
+    console.log('All new links created:', newLinks);
+    console.log('Current links before update:', links);
+    
     const updatedLinks = [...newLinks, ...links];
+    console.log('Updated links array:', updatedLinks);
+    console.log('Calling setLinks with', updatedLinks.length, 'links');
+    
     setLinks(updatedLinks);
-    console.log('Added links:', newLinks);
-    console.log('Total links after update:', updatedLinks.length);
+    
+    // Force a re-render check
+    setTimeout(() => {
+      console.log('After setLinks - current links count:', links.length);
+    }, 100);
     
     toast({
       title: "Links added successfully",
