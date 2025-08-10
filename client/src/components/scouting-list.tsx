@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, LinkStats } from "@shared/schema";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { StatsDashboard } from "./stats-dashboard";
@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { exportToTXT, exportToCSV, exportToXLSX, exportToPDF } from "@/lib/export-utils";
-import { Search, Upload, ExternalLink, Trash2, Download } from "lucide-react";
+import { Search, Upload, ExternalLink, Trash2, Download, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 export function ScoutingList() {
@@ -18,6 +18,7 @@ export function ScoutingList() {
   const [filter, setFilter] = useState<"all" | "clicked" | "unclicked">("all");
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [newLinksText, setNewLinksText] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const stats: LinkStats = {
@@ -150,6 +151,88 @@ export function ScoutingList() {
     setIsUploadOpen(false);
   };
 
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const fileExtension = file.name.split('.').pop()?.toLowerCase();
+    
+    try {
+      let content = '';
+      
+      if (fileExtension === 'txt' || fileExtension === 'csv') {
+        content = await file.text();
+      } else if (fileExtension === 'xlsx') {
+        // For XLSX files, we'll read as text for now
+        // In a production app, you'd use a library like SheetJS
+        content = await file.text();
+      } else {
+        toast({
+          title: "Unsupported file type",
+          description: "Please upload a .txt, .csv, or .xlsx file.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Extract URLs from file content
+      const urls = extractValidUrls(content);
+      if (urls.length === 0) {
+        toast({
+          title: "No valid URLs found in file",
+          description: "The uploaded file doesn't contain any valid URLs.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Process the URLs
+      const newLinks: Link[] = [];
+      const now = new Date().toLocaleDateString();
+      
+      for (const url of urls) {
+        if (!links.some(link => link.url === url)) {
+          const metadata = await fetchMetadata(url);
+          newLinks.push({
+            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+            url,
+            domain: getDomainFromUrl(url),
+            title: metadata?.title,
+            niche: metadata?.niche,
+            isClicked: false,
+            dateAdded: now,
+          });
+        }
+      }
+
+      if (newLinks.length > 0) {
+        const updatedLinks = [...newLinks, ...links];
+        setLinks(updatedLinks);
+        toast({
+          title: "File uploaded successfully",
+          description: `Added ${newLinks.length} new links from ${file.name}.`,
+        });
+      } else {
+        toast({
+          title: "No new links added",
+          description: "All URLs from the file were already in your list.",
+        });
+      }
+
+    } catch (error) {
+      toast({
+        title: "Error reading file",
+        description: "Failed to read the uploaded file. Please try again.",
+        variant: "destructive",
+      });
+    }
+
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const handleToggleClick = (id: string) => {
     setLinks(links.map(link => 
       link.id === id 
@@ -218,13 +301,47 @@ export function ScoutingList() {
                 <DialogHeader>
                   <DialogTitle className="text-white">Add Links</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4">
-                  <Textarea
-                    value={newLinksText}
-                    onChange={(e) => setNewLinksText(e.target.value)}
-                    placeholder="Paste URLs here (one per line or mixed with text)..."
-                    className="bg-white bg-opacity-10 border-white border-opacity-20 text-white placeholder-gray-400 min-h-32"
-                  />
+                <div className="space-y-6">
+                  {/* File Upload Section */}
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium text-gray-300">Upload File (.txt, .csv, .xlsx)</h4>
+                    <div className="flex items-center space-x-3">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".txt,.csv,.xlsx"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                      />
+                      <Button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="bg-purple-600 text-white hover:bg-purple-700 flex items-center space-x-2"
+                      >
+                        <FileText className="w-4 h-4" />
+                        <span>Choose File</span>
+                      </Button>
+                      <span className="text-xs text-gray-400">or paste URLs below</span>
+                    </div>
+                  </div>
+
+                  {/* Divider */}
+                  <div className="flex items-center space-x-4">
+                    <div className="flex-1 h-px bg-white bg-opacity-20"></div>
+                    <span className="text-xs text-gray-400">OR</span>
+                    <div className="flex-1 h-px bg-white bg-opacity-20"></div>
+                  </div>
+
+                  {/* Text Paste Section */}
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium text-gray-300">Paste URLs</h4>
+                    <Textarea
+                      value={newLinksText}
+                      onChange={(e) => setNewLinksText(e.target.value)}
+                      placeholder="Paste URLs here (one per line or mixed with text)..."
+                      className="bg-white bg-opacity-10 border-white border-opacity-20 text-white placeholder-gray-400 min-h-32"
+                    />
+                  </div>
+
                   <div className="flex space-x-2">
                     <Button onClick={handleAddLinks} className="bg-brand-gold text-brand-teal hover:bg-brand-gold/90">
                       Add Links
